@@ -2,5 +2,23 @@
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
     <title>GitHub Status Updates</title>
+    <item>
+      <title>Version 1.0.0</title>
+      <sparkle:version>2</sparkle:version>
+      <sparkle:shortVersionString>1.0.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <pubDate>Wed, 09 Dec 2026 18:56:36 -0700</pubDate>
+      <description><![CDATA[
+        <ul>
+          <li><strong>The first public release.</strong> Reviews waiting on you, your pull requests and their checks, Actions runs on the repos you watch, GitHub's own status, and an Actions or Copilot usage gauge, in your menu bar.</li>
+          <li><strong>Updates itself.</strong> From now on new versions arrive through this updater.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/ten1seven/github-status-app/releases/download/v1.0.0/GitHubStatus.zip"
+        sparkle:edSignature="iIwEZaeMKUe7AMwBCBdLXap0ybjW5FXg38XsQTWmSox7L9rslRBLqY67jnLv03moErusOSqhsagT3RveH8W+DQ=="
+        length="3086177"
+        type="application/octet-stream"/>
+    </item>
   </channel>
 </rss>

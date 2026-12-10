@@ -160,6 +160,9 @@ final class AppModel {
             Task { await setUpNotifications() }
         }
         self.startPolling()
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { NotchbarBridge.remove() }
+        }
     }
 
     // MARK: Token
@@ -372,6 +375,8 @@ final class AppModel {
 
         lastError = errors.first
         lastRefresh = Date()
+        // Debug modes refresh a scratch model, which shouldn't publish.
+        if usesKeychain { NotchbarBridge.publish(self) }
     }
 
     private static func capture<T>(_ work: () async throws -> T) async -> Result<T, Error> {

@@ -118,7 +118,7 @@ enum DebugModes {
     static func loadSample(into model: AppModel) {
         // hasToken without a token: the model never makes requests in snapshots.
         model.hasToken = true
-        model.user = decode(#"{"login":"octo-dev","name":"Jeremy Fields","html_url":"https://github.com/octo-dev","plan":{"name":"pro"}}"#)
+        model.user = decode(#"{"login":"octo-dev","name":"Alex Morgan","html_url":"https://github.com/octo-dev","plan":{"name":"pro"}}"#)
         model.repos = decode(#"""
         [{"id":1,"name":"marketing-site","full_name":"acme/marketing-site","private":true,"html_url":"https://github.com/acme/marketing-site","default_branch":"main","archived":false},
          {"id":2,"name":"design-system","full_name":"acme/design-system","private":false,"html_url":"https://github.com/acme/design-system","default_branch":"main","archived":false},

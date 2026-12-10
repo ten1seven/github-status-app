@@ -3,6 +3,23 @@
   <channel>
     <title>GitHub Status Updates</title>
     <item>
+      <title>Version 1.0.1</title>
+      <sparkle:version>3</sparkle:version>
+      <sparkle:shortVersionString>1.0.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <pubDate>Thu, 10 Dec 2026 13:43:07 -0700</pubDate>
+      <description><![CDATA[
+        <ul>
+          <li><strong>Works with Notchbar.</strong> If you use Notchbar, the menu bar readout now shows there too, so it stays visible when the item is hidden behind the notch.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/ten1seven/github-status-app/releases/download/v1.0.1/GitHubStatus.zip"
+        sparkle:edSignature="VTrN+Fcawf7TplrYny7PdBWJWrnmlmJUlhSX0R2ToPNS3ThAonP34UKBC93sFRA3Y/hiDmNGF2CmaJHDkgJoBg=="
+        length="3106758"
+        type="application/octet-stream"/>
+    </item>
+    <item>
       <title>Version 1.0.0</title>
       <sparkle:version>2</sparkle:version>
       <sparkle:shortVersionString>1.0.0</sparkle:shortVersionString>

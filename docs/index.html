@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub Status: reviews, CI and GitHub's health in your Mac's menu bar</title>
+<meta name="description" content="A free, unofficial macOS menu bar app that shows pull requests waiting on your review, your own PRs and their checks, GitHub Actions runs on the repos you watch, GitHub's own status, and your Actions or Copilot usage.">
+<meta property="og:title" content="GitHub Status">
+<meta property="og:description" content="Reviews waiting on you, your PRs and their checks, Actions runs and GitHub's status, in your Mac's menu bar.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ten1seven.github.io/github-status-app/">
+<meta property="og:image" content="https://ten1seven.github.io/github-status-app/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="GitHub Status: what needs you, at a glance. The menu bar popup with three reviews waiting and a failing check.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ten1seven.github.io/github-status-app/img/og.png">
+<meta name="theme-color" content="#08080b">
+<link rel="icon" href="img/icon.png">
+<style>
+  :root {
+    --bg: #08080b;
+    --ink: #f2f1f7;
+    --muted: #a3a1b2;
+    --faint: #6c6a7b;
+    --line: rgba(235,230,255,.09);
+    --card: rgba(235,230,255,.035);
+    --purple: #a37aff;
+    --purple-hi: #c6adff;
+    --green: #73db8c;
+    --amber: #ffbd61;
+    --red: #ff857a;
+    --blue: #93c5ff;
+    --round: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.55 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  a { color: inherit; }
+  img { display: block; max-width: 100%; height: auto; }
+  button { font: inherit; color: inherit; }
+
+  /* ---------- backdrop: purple glow over a faint contribution grid ---------- */
+  .glow {
+    position: absolute; inset: 0 0 auto 0; height: 1400px; z-index: -1; overflow: hidden;
+    background:
+      radial-gradient(1000px 560px at 80% -6%, rgba(163,122,255,.30), transparent 62%),
+      radial-gradient(800px 480px at 6% 18%, rgba(115,219,140,.07), transparent 60%),
+      linear-gradient(#111018, var(--bg) 80%);
+  }
+  .glow::before {
+    content: ""; position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(235,230,255,.09) 1.2px, transparent 1.6px);
+    background-size: 22px 22px;
+    -webkit-mask-image: radial-gradient(900px 600px at 70% 10%, #000, transparent 75%);
+            mask-image: radial-gradient(900px 600px at 70% 10%, #000, transparent 75%);
+  }
+
+  /* ---------- nav ---------- */
+  nav { max-width: 1180px; margin: 0 auto; padding: 22px 28px; display: flex; align-items: center; gap: 12px; }
+  nav .brand { display: flex; align-items: center; gap: 10px; font: 600 17px var(--round); text-decoration: none; }
+  nav .brand img { width: 30px; height: 30px; }
+  nav .spacer { flex: 1; }
+  nav a.link { color: var(--muted); text-decoration: none; font-size: 15px; padding: 6px 10px; }
+  nav a.link:hover { color: var(--ink); }
+
+  /* ---------- hero ---------- */
+  .hero {
+    max-width: 1180px; margin: 0 auto; padding: 56px 28px 0;
+    display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: start;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+    font: 600 13px var(--round); letter-spacing: .06em; text-transform: uppercase; color: var(--purple-hi);
+    background: rgba(163,122,255,.09); border: 1px solid rgba(163,122,255,.25);
+    padding: 6px 12px; border-radius: 999px;
+  }
+  .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); transition: background .3s, box-shadow .3s; }
+  .eyebrow .live { color: var(--ink); text-transform: none; letter-spacing: 0; font-weight: 500; }
+  h1 { font: 800 clamp(44px, 6.2vw, 80px)/.98 var(--round); letter-spacing: -.035em; margin: 22px 0; }
+  h1 .grad {
+    background: linear-gradient(100deg, #fff 5%, var(--purple-hi) 50%, var(--purple) 95%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lede { font-size: 20px; color: var(--muted); max-width: 540px; margin: 0 0 34px; }
+  .lede strong { color: var(--ink); font-weight: 600; }
+
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    font: 650 17px var(--round); text-decoration: none; color: #150a2e;
+    background: linear-gradient(180deg, #d4c0ff, var(--purple));
+    padding: 15px 26px; border-radius: 14px;
+    box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 10px 30px -8px rgba(163,122,255,.75);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 16px 40px -8px rgba(163,122,255,.9); }
+  .btn svg { width: 18px; height: 18px; }
+  .btn.ghost { background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+  .meta { color: var(--faint); font-size: 14px; }
+  .meta b { color: var(--muted); font-weight: 500; }
+
+  .stage { position: relative; }
+  .menubar {
+    height: 34px; border-radius: 10px 10px 0 0;
+    background: rgba(24,23,30,.78); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--line); border-bottom: none;
+    display: flex; align-items: center; justify-content: flex-end; gap: 18px;
+    padding: 0 16px; font: 500 13.5px var(--sans); color: #eceaf3;
+  }
+  .menubar .faded { color: #888696; }
+  .menubar .item { display: flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 6px; background: rgba(255,255,255,.14); }
+  .menubar .item span { font-variant-numeric: tabular-nums; }
+  .popup {
+    position: relative; margin: 8px 40px 0 auto; width: min(400px, 100%);
+    border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,.12);
+    box-shadow: 0 40px 80px -20px rgba(0,0,0,.85), 0 0 0 .5px rgba(0,0,0,.6), 0 0 120px -30px rgba(163,122,255,.45);
+    -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent);
+    transform: translateY(14px); opacity: 0; animation: drop .9s .25s cubic-bezier(.2,.8,.2,1) forwards;
+  }
+  @keyframes drop { to { transform: none; opacity: 1; } }
+
+  /* the menu bar mark, drawn like the app's: mark + optional badge + gauge */
+  .mark { display: inline-flex; align-items: center; gap: 4px; color: #fff; }
+  .mark .gh { width: 16px; height: 16px; position: relative; }
+  .mark .gh .g { width: 16px; height: 16px; display: block; fill: currentColor; }
+  .mark .badge { position: absolute; right: -4px; bottom: -2px; width: 10px; height: 9px; display: none; }
+  .mark.alert .badge { display: block; }
+  .mark.alert .gh .g { -webkit-mask: radial-gradient(circle at 92% 92%, transparent 6px, #000 6.5px); mask: radial-gradient(circle at 92% 92%, transparent 6px, #000 6.5px); }
+  .mark .gauge { width: 30px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.3); position: relative; overflow: hidden; margin-left: 2px; }
+  .mark .gauge i { position: absolute; inset: 0 auto 0 0; width: 63%; background: #fff; border-radius: 4px; }
+
+  /* ---------- needs-you ticker ---------- */
+  .ticker {
+    margin-top: 90px; border-block: 1px solid var(--line); overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  }
+  .ticker .track { display: flex; gap: 14px; width: max-content; padding: 14px 0; animation: scroll 70s linear infinite; }
+  @keyframes scroll { to { transform: translateX(-50%); } }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+    font: 600 14.5px var(--round); padding: 6px 13px; border-radius: 999px;
+    border: 1px solid; background: rgba(255,255,255,.04);
+  }
+  .chip svg { width: 15px; height: 15px; }
+  .chip.p { color: #ded1ff; border-color: rgba(163,122,255,.5); background: rgba(163,122,255,.12); }
+  .chip.r { color: #ffd1cc; border-color: rgba(255,133,122,.4); background: rgba(255,133,122,.08); }
+  .chip.a { color: #ffe2bb; border-color: rgba(255,189,97,.4); background: rgba(255,189,97,.08); }
+  .chip.g { color: #c9f2d2; border-color: rgba(115,219,140,.4); background: rgba(115,219,140,.08); }
+
+  /* ---------- sections ---------- */
+  section { max-width: 1180px; margin: 0 auto; padding: 110px 28px 0; }
+  .kicker { font: 600 13px var(--round); letter-spacing: .1em; text-transform: uppercase; color: var(--purple-hi); margin: 0 0 12px; }
+  h2 { font: 750 clamp(32px, 4vw, 50px)/1.05 var(--round); letter-spacing: -.025em; margin: 0 0 18px; }
+  .sub { color: var(--muted); font-size: 19px; max-width: 640px; margin: 0; }
+
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 50px; }
+  .feature {
+    background: linear-gradient(180deg, rgba(235,230,255,.05), rgba(235,230,255,.015));
+    border: 1px solid var(--line); border-radius: 20px; padding: 26px 24px 24px;
+    transition: border-color .2s, transform .2s;
+  }
+  .feature:hover { border-color: rgba(163,122,255,.4); transform: translateY(-3px); }
+  .feature .ico {
+    width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 18px;
+    background: rgba(163,122,255,.13); color: var(--purple-hi);
+  }
+  .feature .ico.g { background: rgba(115,219,140,.12); color: var(--green); }
+  .feature .ico.a { background: rgba(255,189,97,.12); color: var(--amber); }
+  .feature .ico svg { width: 22px; height: 22px; }
+  .feature h3 { font: 680 19px var(--round); margin: 0 0 6px; }
+  .feature p { color: var(--muted); font-size: 15.5px; margin: 0; }
+
+  .checks { display: inline-flex; gap: 5px; margin-top: 18px; padding: 6px 9px; border-radius: 999px; background: rgba(255,255,255,.06); }
+  .checks i { width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
+  .checks i.f { background: var(--red); }
+  .checks i.run { background: var(--amber); animation: blink 1.2s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .35; } }
+
+  .bar { margin-top: 18px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); position: relative; }
+  .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--amber); width: 63%; }
+  .bar b { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 1px; background: #fff; left: 29%; }
+  .bar-caption { display: flex; justify-content: space-between; color: var(--faint); font-size: 12.5px; margin-top: 8px; }
+
+  /* ---------- tones ---------- */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+  .tones { display: grid; gap: 10px; margin-top: 30px; }
+  .tone {
+    display: flex; align-items: center; gap: 16px; text-align: left; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px; background: var(--card);
+    transition: border-color .2s, background .2s;
+  }
+  .tone:hover, .tone.on { border-color: rgba(163,122,255,.45); background: rgba(163,122,255,.07); }
+  .tone .mark { flex: none; width: 70px; }
+  .tone b { display: block; font: 680 16px var(--round); }
+  .tone span.d { color: var(--muted); font-size: 14px; }
+
+  .now {
+    border: 1px solid var(--line); border-radius: 20px; background: var(--card); padding: 22px 22px 14px;
+  }
+  .now .label { font: 600 12px var(--round); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); margin-bottom: 10px; display: flex; justify-content: space-between; }
+  .now .headline { display: flex; align-items: center; gap: 10px; font: 700 22px var(--round); }
+  .now .headline .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--faint); flex: none; }
+  .now .incident { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: rgba(255,189,97,.07); border: 1px solid rgba(255,189,97,.25); }
+  .now .incident b { display: block; font-weight: 600; }
+  .now .incident p { margin: 4px 0 0; color: var(--muted); font-size: 14.5px; }
+  .comps { list-style: none; padding: 0; margin: 14px 0 0; columns: 2; column-gap: 18px; }
+  .comps li { display: flex; align-items: center; gap: 8px; font-size: 14.5px; color: var(--muted); padding: 5px 0; break-inside: avoid; }
+  .comps li i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none; }
+  .now .src { color: var(--faint); font-size: 12.5px; margin: 12px 0 0; }
+
+  /* ---------- tab switcher ---------- */
+  .tabbar { display: flex; gap: 4px; padding: 4px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); margin-top: 30px; width: max-content; max-width: 100%; }
+  .tabbar button {
+    border: 0; background: none; cursor: pointer; padding: 9px 18px; border-radius: 10px;
+    font: 600 15px var(--round); color: var(--muted); display: flex; align-items: center; gap: 8px;
+  }
+  .tabbar button.on { background: rgba(255,255,255,.1); color: var(--ink); }
+  .tabbar .n { font-size: 12px; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,.12); }
+  .tabbar .n.red { background: #d9574d; color: #fff; }
+  .tabcopy { margin-top: 24px; min-height: 120px; }
+  .tabcopy p { color: var(--muted); font-size: 16.5px; margin: 0; max-width: 520px; }
+  .tabcopy p[hidden] { display: none; }
+  .shot {
+    border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,.12); max-width: 420px; margin: 0 auto;
+    box-shadow: 0 50px 100px -30px rgba(0,0,0,.9), 0 0 140px -40px rgba(163,122,255,.35);
+    -webkit-mask-image: linear-gradient(#000 85%, transparent); mask-image: linear-gradient(#000 85%, transparent);
+  }
+  .shot.crop { max-height: 760px; }
+  .shot img { width: 100%; }
+
+  .list { list-style: none; padding: 0; margin: 28px 0 0; }
+  .list li { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 16px; }
+  .list li:last-child { border-bottom: none; }
+  .list li strong { color: var(--ink); font-weight: 600; }
+  .list li .k { flex: none; width: 22px; color: var(--purple-hi); font-family: var(--mono); }
+
+  .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 32px; }
+  .stat { border: 1px solid var(--line); border-radius: 16px; padding: 18px; background: var(--card); }
+  .stat b { display: block; font: 800 34px/1 var(--round); letter-spacing: -.02em; }
+  .stat span { color: var(--muted); font-size: 14px; }
+
+  .final { margin: 130px auto 0; max-width: 1180px; padding: 0 28px; }
+  .final .card {
+    position: relative; overflow: hidden; text-align: center; border-radius: 28px; padding: 80px 28px;
+    border: 1px solid rgba(163,122,255,.25);
+    background: radial-gradient(700px 300px at 50% 0%, rgba(163,122,255,.25), transparent 70%), linear-gradient(180deg, #15121f, #0d0c12);
+  }
+  .final img.icon { width: 112px; height: 112px; margin: 0 auto 22px; filter: drop-shadow(0 20px 40px rgba(0,0,0,.6)); }
+  .final .sub { margin: 0 auto 32px; }
+  .final .cta { justify-content: center; }
+  .steps { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 28px; margin-top: 30px; color: var(--muted); font-size: 15px; }
+  .steps b { color: var(--purple-hi); font-family: var(--round); margin-right: 6px; }
+  code { font: 14px var(--mono); background: rgba(255,255,255,.07); padding: 2px 6px; border-radius: 5px; color: var(--ink); }
+
+  footer {
+    max-width: 1180px; margin: 0 auto; padding: 50px 28px 60px; color: var(--faint); font-size: 13.5px;
+    display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between;
+  }
+  footer a { color: var(--muted); }
+
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 920px) {
+    .hero, .split { grid-template-columns: 1fr; }
+    .popup { margin: 8px auto 0; }
+    .features { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 600px) {
+    .features, .stat-row { grid-template-columns: 1fr; }
+    .comps { columns: 1; }
+    .menubar .faded { display: none; }
+    nav a.link { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before { animation: none !important; transition: none !important; }
+    .popup, .reveal { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="glow" aria-hidden="true"></div>
+
+<!-- Octicons mark-github (MIT, © GitHub Inc.), the same glyph the app draws in the menu bar. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="gh" viewBox="0 0 16 16"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></symbol>
+  <symbol id="warn" viewBox="0 0 10 9"><path d="M5 .4c.3 0 .55.15.7.4l4 7c.3.55-.08 1.2-.7 1.2H1c-.62 0-1-.65-.7-1.2l4-7c.15-.25.4-.4.7-.4Z"/><rect x="4.4" y="2.9" width="1.2" height="3" rx=".6" fill="#000"/><circle cx="5" cy="7.1" r=".65" fill="#000"/></symbol>
+</svg>
+
+<nav>
+  <a class="brand" href="#"><img src="img/icon.png" alt="">GitHub Status</a>
+  <span class="spacer"></span>
+  <a class="link" href="#features">Features</a>
+  <a class="link" href="#status">Status</a>
+  <a class="link" href="#tabs">Tour</a>
+  <a class="link" href="https://github.com/ten1seven/github-status-app">GitHub</a>
+</nav>
+
+<header class="hero">
+  <div>
+    <a class="eyebrow" href="https://www.githubstatus.com" id="eyebrow"><span class="dot" id="live-dot"></span>GitHub now: <span class="live" id="live-text">checking…</span></a>
+    <h1>What needs you, <span class="grad">at a glance.</span></h1>
+    <p class="lede">GitHub Status lives in your Mac's menu bar and keeps watch over your corner of GitHub:
+      <strong>reviews waiting on you, your pull requests and their checks, Actions runs</strong> on the repos you care about,
+      and whether GitHub itself is having a bad day.</p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/ten1seven/github-status-app/releases/latest/download/GitHubStatus.zip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+        Download for Mac
+      </a>
+      <span class="meta"><b class="version">Version 1.0</b> · macOS 14 or later · Apple silicon &amp; Intel</span>
+    </div>
+  </div>
+
+  <div class="stage" aria-label="The app's menu bar item and its popup">
+    <div class="menubar">
+      <span class="faded">Tue 12:42 PM</span>
+      <span class="item"><span class="mark" id="bar-mark"></span><span>63% · 3</span></span>
+    </div>
+    <img class="popup" src="img/reviews.jpg" width="400" height="643"
+         alt="The GitHub Status popup with sample data: an Actions incident banner, chips for 3 reviews, 1 failing check, 1 PR needing changes and a red default branch, the Reviews tab with three pull requests and their check dots, and the Actions compute gauge at 63%">
+  </div>
+</header>
+
+<div class="ticker" aria-hidden="true"><div class="track" id="ticker"></div></div>
+
+<section id="features">
+  <p class="kicker reveal">Less tab-hopping, fewer missed pings</p>
+  <h2 class="reveal">Stop refreshing github.com/pulls.</h2>
+  <p class="sub reveal">Paste a personal access token once. It stays in your Keychain and is only ever used to read,
+    and the app talks straight to GitHub. There's no server in between.</p>
+
+  <div class="features">
+    <div class="feature reveal">
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></div>
+      <h3>Needs you</h3>
+      <p>One row of chips for reviews waiting on you, failing checks, requested changes, merge conflicts and red default branches. Or just "All caught up".</p>
+    </div>
+    <div class="feature reveal">
+      <div class="ico g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v7M18 15.5V9a3 3 0 0 0-3-3h-4m0 0 3-3m-3 3 3 3"/></svg></div>
+      <h3>Every check, one dot each</h3>
+      <p>Reviews and your own PRs with diff size, approvals, comments and a dot per check. Hover for the list, click to open the first failure.</p>
+      <div class="checks" aria-label="Checks: three passing, one failing, one running"><i></i><i></i><i class="f"></i><i></i><i class="run"></i></div>
+    </div>
+    <div class="feature reveal">
+      <div class="ico a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4V8Z"/></svg></div>
+      <h3>Actions on the repos you watch</h3>
+      <p>Each watched repo's default-branch health at a glance, every workflow's latest run, and recent runs on any branch. Polls every 15 seconds while one's running.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 8L9 4l-3 8H2"/></svg></div>
+      <h3>GitHub's own status</h3>
+      <p>Open incidents with their latest update, maintenance coming up, and which services are degraded, straight from githubstatus.com.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="ico a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></div>
+      <h3>Actions or Copilot usage</h3>
+      <p>A gauge for this month's included Actions compute or Copilot premium requests, with a tick for how far through the month you are.</p>
+      <div class="bar" aria-label="63% used, 29% through the month"><i></i><b></b></div>
+      <div class="bar-caption"><span>$11.42 of $18.00</span><span>9 days in</span></div>
+    </div>
+    <div class="feature reveal">
+      <div class="ico g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
+      <h3>Notifications, if you want them</h3>
+      <p>A run on a watched repo fails, a new review request lands, or GitHub opens an incident. Each one is optional, and clicking it opens GitHub.</p>
+    </div>
+  </div>
+</section>
+
+<section id="status">
+  <div class="split">
+    <div>
+      <p class="kicker reveal">Is it me, or is it GitHub?</p>
+      <h2 class="reveal">The mark knows when GitHub doesn't feel well.</h2>
+      <p class="sub reveal">Most of the time it's a plain menu bar icon. When GitHub has trouble it takes on a status color, and
+        a warning badge appears for an open incident. Tap one to see it in the menu bar above.</p>
+      <div class="tones" id="tones"></div>
+    </div>
+    <div class="now reveal" aria-live="polite">
+      <div class="label"><span>githubstatus.com, live</span><span id="now-time"></span></div>
+      <div class="headline"><span class="dot" id="now-dot"></span><span id="now-headline">Checking GitHub…</span></div>
+      <div id="now-incidents"></div>
+      <ul class="comps" id="now-comps"></ul>
+      <p class="src">The same summary the app reads, fetched by this page just now.</p>
+    </div>
+  </div>
+</section>
+
+<section id="tabs">
+  <div class="split">
+    <div>
+      <p class="kicker reveal">Three tabs, counts on each</p>
+      <h2 class="reveal">Reviews, your PRs, your builds.</h2>
+      <p class="sub reveal">Counts turn red when something in a tab is failing, and the chips above them jump straight to what's waiting.</p>
+      <div class="tabbar reveal" role="tablist" id="tabbar">
+        <button role="tab" class="on" data-tab="reviews" aria-selected="true">Reviews <span class="n">3</span></button>
+        <button role="tab" data-tab="mine" aria-selected="false">My PRs <span class="n red">4</span></button>
+        <button role="tab" data-tab="actions" aria-selected="false">Actions <span class="n red">4</span></button>
+      </div>
+      <div class="tabcopy reveal">
+        <p data-tab="reviews">Pull requests waiting on your review, including ones requested of your teams, with who opened them, how big they are and how their checks are doing.</p>
+        <p data-tab="mine" hidden>Your open pull requests, with failing checks, merge conflicts and requested changes sorted to the top. Each shows its branch, approvals and comments.</p>
+        <p data-tab="actions" hidden>Up to twelve watched repositories, one row each. Click one for the latest run of every workflow on the default branch and recent runs on any branch.</p>
+      </div>
+    </div>
+    <div class="shot crop reveal"><img id="tab-shot" src="img/reviews.jpg" width="400" height="643" loading="lazy"
+         alt="The Reviews tab with sample data"></div>
+  </div>
+</section>
+
+<section id="private">
+  <div class="split">
+    <img class="shot reveal" src="img/settings.jpg" width="460" height="773" loading="lazy"
+         alt="GitHub Status settings: the token saved in the Keychain, watched repositories, the menu bar gauge and percentage, refresh interval, notifications, launch at login and updates">
+    <div>
+      <p class="kicker reveal">Read-only, straight to GitHub</p>
+      <h2 class="reveal">Your token stays on your Mac.</h2>
+      <p class="sub reveal">Settings opens GitHub's token page with the right scopes already ticked. Paste the token back and it's
+        saved in your Keychain. The app only ever reads with it.</p>
+      <ul class="list reveal">
+        <li><span class="k">→</span><span><strong>Classic or fine-grained:</strong> classic tokens see pull requests across all your orgs; fine-grained ones work for a single owner.</span></li>
+        <li><span class="k">↻</span><span><strong>Gentle on your rate limit:</strong> one GraphQL query for every pull request, and the footer shows how many points you have left this hour.</span></li>
+      </ul>
+      <div class="stat-row reveal">
+        <div class="stat"><b>0</b><span>servers in between</span></div>
+        <div class="stat"><b>15 sec</b><span>polling while a run is going</span></div>
+        <div class="stat"><b>$0</b><span>free and open source</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="final">
+  <div class="card reveal">
+    <img class="icon" src="img/icon.png" alt="">
+    <h2>Get back to inbox zero.</h2>
+    <p class="sub">Free, signed and notarized by Apple, and it keeps itself up to date. Needs a GitHub personal access token.</p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/ten1seven/github-status-app/releases/latest/download/GitHubStatus.zip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+        Download for Mac
+      </a>
+      <a class="btn ghost" href="https://github.com/ten1seven/github-status-app/releases">Release notes</a>
+    </div>
+    <div class="steps"><span><b>1</b>Drag to Applications</span><span><b>2</b>Create a token from Settings</span><span><b>3</b>Paste it and look up</span></div>
+  </div>
+</div>
+
+<footer>
+  <span>GitHub Status · <span class="version">Version 1.0</span> · Made in Colorado.</span>
+  <span>An independent, unofficial app. Not made by, endorsed by or affiliated with GitHub. GitHub and the Invertocat are trademarks of GitHub, Inc.</span>
+  <a href="https://github.com/ten1seven/github-status-app">Source on GitHub</a>
+</footer>
+
+<script>
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+
+// ---------- the menu bar mark: tones from the app's Gauges.swift (light shades, for a dark menu bar) ----------
+const TONES = [
+  ['operational', null, false, 'All clear', 'A plain monochrome menu bar icon'],
+  ['maintenance', '#93C5FF', false, 'Maintenance', 'Planned work under way'],
+  ['monitoring', '#F7D774', true, 'Monitoring a fix', 'An incident GitHub is watching'],
+  ['degraded', '#FFB070', true, 'Incident', 'Something is degraded or partly down'],
+  ['major', '#FF918A', true, 'Major outage, or over 100%', 'A big outage, or the gauge past its allowance'],
+];
+function mark(el, color, alert, gauge = true) {
+  el.className = 'mark' + (alert ? ' alert' : '');
+  el.style.color = color || '#fff';
+  el.innerHTML = `<span class="gh"><svg class="g"><use href="#gh"/></svg><svg class="badge" style="fill:${color || '#fff'}"><use href="#warn"/></svg></span>`
+    + (gauge ? '<span class="gauge"><i></i></span>' : '');
+}
+const barMark = $('bar-mark');
+mark(barMark, null, false);
+
+const tones = $('tones');
+TONES.forEach(([key, color, alert, label, desc], i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'tone reveal' + (i === 0 ? ' on' : ''); b.dataset.tone = key;
+  b.innerHTML = `<span class="mark"></span><span><b>${label}</b><span class="d">${desc}</span></span>`;
+  mark(b.querySelector('.mark'), color, alert);
+  b.addEventListener('click', () => {
+    mark(barMark, color, alert);
+    document.querySelectorAll('.tone').forEach(t => t.classList.toggle('on', t === b));
+    document.querySelector('.stage').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+  });
+  tones.appendChild(b);
+});
+
+// ---------- needs-you ticker (twice, for a seamless loop) ----------
+const ICONS = {
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="m9 9 6 6m0-6-6 6"/></svg>',
+  msg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>',
+  merge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5V21M18 15.5A9 9 0 0 0 9 6.5"/></svg>',
+  ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>',
+};
+const CHIPS = [
+  ['p', 'eye', '3 to review'], ['r', 'x', '1 failing check'], ['a', 'msg', '1 needs changes'],
+  ['r', 'x', 'CI red: marketing-site'], ['a', 'merge', '2 with conflicts'], ['g', 'ok', 'All caught up'],
+  ['p', 'eye', '1 to review'], ['r', 'x', 'CI red: api'], ['g', 'ok', 'Deploy passed'],
+];
+const ticker = $('ticker');
+for (let r = 0; r < 2; r++) CHIPS.forEach(([tone, icon, text]) => {
+  const s = document.createElement('span');
+  s.className = 'chip ' + tone; s.innerHTML = ICONS[icon] + text; ticker.appendChild(s);
+});
+
+// ---------- tab tour ----------
+const ALT = {
+  reviews: 'The Reviews tab with sample data: three pull requests waiting on review, each with checks, approvals, comments and diff size',
+  mine: 'The My PRs tab with sample data: a PR with a failing test first, then an approved one, one with changes requested, and a draft',
+  actions: 'The Actions tab with sample data: marketing-site expanded with Lighthouse failing on main and recent runs on other branches, then design-system and api passing',
+};
+const SIZES = { reviews: [400, 643], mine: [400, 696], actions: [400, 1024] };
+document.querySelectorAll('#tabbar button').forEach(b => b.addEventListener('click', () => {
+  const tab = b.dataset.tab;
+  document.querySelectorAll('#tabbar button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+  document.querySelectorAll('.tabcopy p').forEach(p => p.hidden = p.dataset.tab !== tab);
+  const img = $('tab-shot');
+  img.src = `img/${tab}.jpg`; img.alt = ALT[tab]; [img.width, img.height] = SIZES[tab];
+}));
+// Preload the other tabs so switching is instant.
+['mine', 'actions'].forEach(t => { new Image().src = `img/${t}.jpg`; });
+
+// ---------- live GitHub status, the same summary the app reads ----------
+const STATE = { ok: '#73db8c', maint: '#93c5ff', monitor: '#f7d774', minor: '#ffb070', major: '#ff857a' };
+const COMP = { operational: STATE.ok, degraded_performance: STATE.monitor, partial_outage: STATE.minor, major_outage: STATE.major, under_maintenance: STATE.maint };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+fetch('https://www.githubstatus.com/api/v2/summary.json').then(r => r.json()).then(s => {
+  const open = s.incidents || [];
+  const maint = (s.scheduled_maintenances || []).filter(m => m.status === 'in_progress');
+  // Like the app: an open incident counts even when the page says "All Systems Operational".
+  let color = STATE.ok, headline = s.status.description;
+  if (s.status.indicator === 'critical' || s.status.indicator === 'major') color = STATE.major;
+  else if (open.some(i => i.status !== 'monitoring')) { color = STATE.minor; if (s.status.indicator === 'none') headline = 'Incident open'; }
+  else if (open.length) { color = STATE.monitor; if (s.status.indicator === 'none') headline = 'Monitoring a fix'; }
+  else if (maint.length) { color = STATE.maint; headline = 'Maintenance under way'; }
+
+  for (const d of [$('live-dot'), $('now-dot')]) { d.style.background = color; d.style.boxShadow = `0 0 12px ${color}`; }
+  $('live-text').textContent = headline;
+  $('now-headline').textContent = headline;
+  $('now-time').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  $('now-incidents').innerHTML = open.slice(0, 2).map(i => {
+    const u = (i.incident_updates || [])[0];
+    return `<div class="incident"><b>${esc(i.name)}</b>${u ? `<p>${esc(u.body).slice(0, 220)}</p>` : ''}</div>`;
+  }).join('');
+  $('now-comps').innerHTML = (s.components || [])
+    .filter(c => !c.group && !/visit www\.githubstatus\.com/i.test(c.name))
+    .sort((a, b) => a.position - b.position).slice(0, 10)
+    .map(c => `<li><i style="background:${COMP[c.status] || STATE.ok}"></i>${esc(c.name)}</li>`).join('');
+}).catch(() => {
+  $('live-text').textContent = 'see githubstatus.com';
+  $('now-headline').textContent = "Couldn't reach githubstatus.com";
+});
+
+// ---------- reveal on scroll ----------
+(() => {
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }), { threshold: .12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+})();
+
+// Show the newest version from the appcast. no-cache: Pages lets browsers reuse it for 10 minutes.
+fetch('appcast.xml', { cache: 'no-cache' }).then(r => r.text()).then(t => {
+  const v = new DOMParser().parseFromString(t, 'application/xml').getElementsByTagName('sparkle:shortVersionString')[0];
+  if (v) document.querySelectorAll('.version').forEach(el => el.textContent = 'Version ' + v.textContent);
+}).catch(() => {});
+</script>
+</body>
+</html>

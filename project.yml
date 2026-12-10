@@ -1,0 +1,55 @@
+name: GitHubStatus
+options:
+  bundleIdPrefix: com.jeremyfields
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+packages:
+  # Auto-updates from the appcast on the project's GitHub Pages site.
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: "2.6.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    # Sign with a real certificate so the Keychain keeps trusting the app across rebuilds.
+    # Ad-hoc signatures change every build, which makes the stored tokens unreadable.
+    CODE_SIGN_IDENTITY: "Apple Development"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: 7G49Y875S8
+    ENABLE_HARDENED_RUNTIME: NO
+    SWIFT_STRICT_CONCURRENCY: minimal
+targets:
+  GitHubStatus:
+    type: application
+    platform: macOS
+    dependencies:
+      - package: Sparkle
+    sources:
+      - path: GitHubStatus
+        excludes:
+          - "Info.plist"
+    info:
+      path: GitHubStatus/Info.plist
+      properties:
+        CFBundleDisplayName: GitHub Status
+        CFBundleName: GitHubStatus
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        LSUIElement: true
+        LSMinimumSystemVersion: "14.0"
+        LSApplicationCategoryType: public.app-category.developer-tools
+        NSHumanReadableCopyright: ""
+        # Sparkle: the appcast lives on the GitHub Pages site, and updates must be signed with this key.
+        SUFeedURL: https://ten1seven.github.io/github-status-app/appcast.xml
+        SUPublicEDKey: coDCGRB+an6r8LzUm/APb4zP8Qr/p7844ib6TF+ldxU=
+        SUEnableAutomaticChecks: true
+        SUScheduledCheckInterval: 86400
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jeremyfields.GitHubStatus
+        PRODUCT_NAME: GitHubStatus
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_KEY_LSUIElement: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

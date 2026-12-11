@@ -3,6 +3,23 @@
   <channel>
     <title>GitHub Status Updates</title>
     <item>
+      <title>Version 1.0.2</title>
+      <sparkle:version>4</sparkle:version>
+      <sparkle:shortVersionString>1.0.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <pubDate>Fri, 11 Dec 2026 07:06:09 -0700</pubDate>
+      <description><![CDATA[
+        <ul>
+          <li><strong>Updates under the hood.</strong> Small improvements behind the scenes.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/ten1seven/github-status-app/releases/download/v1.0.2/GitHubStatus.zip"
+        sparkle:edSignature="Zewh88D7rglTnp0dSJE4sbQ+FzGg95rqB4Cz6jN6BRwQZ5hEMwzU/G3bOTHajxYUHytb1j+hKOHkaRIxW9q0CQ=="
+        length="3150760"
+        type="application/octet-stream"/>
+    </item>
+    <item>
       <title>Version 1.0.1</title>
       <sparkle:version>3</sparkle:version>
       <sparkle:shortVersionString>1.0.1</sparkle:shortVersionString>

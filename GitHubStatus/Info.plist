@@ -16,6 +16,17 @@
 	<string>GitHubStatus</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.jeremyfields.GitHubStatus</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>githubstatus</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleShortVersionString</key>
 	<string>1.0.1</string>
 	<key>CFBundleVersion</key>

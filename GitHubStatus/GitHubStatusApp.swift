@@ -21,6 +21,24 @@ struct GitHubStatusApp: App {
         }
         .menuBarExtraStyle(.window)
 
+        if #available(macOS 15, *) {
+            Window("GitHub Status", id: MenuPopup.windowID) {
+                MenuPopup()
+                    .environment(model)
+                    .environment(updater)
+            }
+            .windowStyle(.plain)
+            .windowResizability(.contentSize)
+            .defaultLaunchBehavior(.suppressed)
+            .restorationBehavior(.disabled)
+            // Top centre of the display, just under the menu bar: where the dropdown would hang beside a notch.
+            .defaultWindowPlacement { content, context in
+                let size = content.sizeThatFits(.unspecified)
+                let visible = context.defaultDisplay.visibleRect
+                return WindowPlacement(CGPoint(x: visible.midX - size.width / 2, y: visible.minY + 6))
+            }
+        }
+
         Settings {
             SettingsView()
                 .environment(model)
@@ -33,6 +51,7 @@ struct MenuBarLabel: View {
     let model: AppModel
     /// The menu bar's own appearance, which can differ from the app's (it follows the wallpaper behind it).
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.openWindow) private var openWindow
 
     /// "42%", "3" (review requests), or "42% · 3".
     private var text: String? {
@@ -53,6 +72,12 @@ struct MenuBarLabel: View {
                     .font(.system(size: 12, weight: .medium))
                     .monospacedDigit()
             }
+        }
+        // githubstatus://open, which Notchbar opens when its row is clicked. See MenuPopup.
+        .onOpenURL { _ in
+            guard #available(macOS 15, *) else { return }
+            NSApp.activate(ignoringOtherApps: true)
+            openWindow(id: MenuPopup.windowID)
         }
     }
 

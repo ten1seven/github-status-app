@@ -41,6 +41,10 @@ targets:
         LSMinimumSystemVersion: "14.0"
         LSApplicationCategoryType: public.app-category.developer-tools
         NSHumanReadableCopyright: ""
+        # githubstatus://open shows the dropdown in a window of its own; Notchbar opens it. See MenuPopup.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.jeremyfields.GitHubStatus
+            CFBundleURLSchemes: [githubstatus]
         # Sparkle: the appcast lives on the GitHub Pages site, and updates must be signed with this key.
         SUFeedURL: https://ten1seven.github.io/github-status-app/appcast.xml
         SUPublicEDKey: coDCGRB+an6r8LzUm/APb4zP8Qr/p7844ib6TF+ldxU=

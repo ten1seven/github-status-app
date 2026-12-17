@@ -48,6 +48,19 @@ enum NotchbarBridge {
                 var url: String?
             }
         }
+        /// What's going on, piece by piece, for Ohm, Notchbar's desktop pet. Not shown in the notch.
+        var activity: [Activity]?
+
+        struct Activity: Encodable {
+            /// Stays the same from `working` to how it ended.
+            var id: String
+            /// working, waiting, succeeded, failed, blocked or news.
+            var state: String
+            /// What sort of work or news: build, deploy or message.
+            var kind: String?
+            var title: String?
+            var url: String?
+        }
     }
 
     private static var lastAlert: Payload.Alert?
@@ -139,6 +152,7 @@ enum NotchbarBridge {
         let running = model.repoStatuses.values.filter(\.isActive).count
         if running > 0 { payload.live = .init(text: running == 1 ? "CI" : "CI \(running)") }
         payload.alert = lastAlert
+        payload.activity = activity(for: model)
         guard let data = try? JSONEncoder().encode(payload) else { return }
         guard data != lastWritten || lastWriteDate < .now.addingTimeInterval(-ttl / 3) else { return }
         do {
@@ -148,6 +162,62 @@ enum NotchbarBridge {
         } catch {
             NSLog("GitHub Status: couldn't publish to Notchbar: \(error.localizedDescription)")
         }
+    }
+
+    /// A run that ended longer ago than this isn't worth mentioning.
+    private static let recent: TimeInterval = 10 * 60
+    /// My pull requests whose checks have been seen running, so checks that ended before then aren't announced.
+    private static var checkedPullRequests: Set<String> = []
+    private static var knownReviews: Set<String>?
+    private static var newReviews: Set<String> = []
+
+    /// Runs on watched repos, checks on my pull requests, and new requests for my review. Notchbar acts out
+    /// each ending once per id, so one can stay listed until it's old.
+    private static func activity(for model: AppModel) -> [Payload.Activity]? {
+        var list: [Payload.Activity] = []
+
+        for (repo, status) in model.repoStatuses.sorted(by: { $0.key < $1.key }) {
+            var seen: Set<Int> = []
+            for run in status.branchRuns + (status.recentRuns ?? []) where seen.insert(run.id).inserted {
+                let state: String
+                switch run.state {
+                case .queued, .inProgress: state = "working"
+                case .success: state = "succeeded"
+                case .failure: state = "failed"
+                case .cancelled, .skipped, .neutral: continue
+                }
+                if state != "working" {
+                    guard let ended = run.updatedDate, Date().timeIntervalSince(ended) < recent else { continue }
+                }
+                let name = run.workflowName
+                let deploys = ["deploy", "release", "publish", "pages"].contains { name.localizedCaseInsensitiveContains($0) }
+                list.append(.init(id: "run-\(run.id)", state: state, kind: deploys ? "deploy" : "build",
+                                  title: "\(name) · \(repo.split(separator: "/").last ?? "")", url: run.htmlUrl))
+            }
+        }
+
+        for pr in model.myPullRequests {
+            let state: String
+            switch pr.checks {
+            case .pending?, .expected?:
+                checkedPullRequests.insert(pr.id)
+                state = "working"
+            case .success?: state = "succeeded"
+            case .failure?, .error?: state = "failed"
+            case nil: continue
+            }
+            guard checkedPullRequests.contains(pr.id) else { continue }
+            list.append(.init(id: "checks-\(pr.id)", state: state, kind: "build", title: "#\(pr.number) \(pr.title)", url: pr.url))
+        }
+
+        let requested = Set(model.reviewRequests.map(\.id))
+        if let knownReviews { newReviews.formUnion(requested.subtracting(knownReviews)) }
+        knownReviews = requested
+        newReviews.formIntersection(requested)
+        for pr in model.reviewRequests where newReviews.contains(pr.id) {
+            list.append(.init(id: "review-\(pr.id)", state: "news", kind: "message", title: "Review #\(pr.number) \(pr.title)", url: pr.url))
+        }
+        return list.isEmpty ? nil : Array(list.prefix(50))
     }
 
     /// On quit, so Notchbar falls back to reading the menu bar item straight away.

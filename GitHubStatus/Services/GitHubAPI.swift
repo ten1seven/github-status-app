@@ -47,6 +47,9 @@ struct GitHubAPI {
         var components = URLComponents(url: base.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
         if !query.isEmpty { components.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) } }
         var request = URLRequest(url: components.url!)
+        // GitHub marks responses fresh for 60 seconds, so by default the 15-second polling during a run and the
+        // refresh button would be answered from the local cache. Always ask; unchanged data comes back as a 304.
+        request.cachePolicy = .reloadRevalidatingCacheData
         request.timeoutInterval = 20
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
@@ -151,6 +154,7 @@ struct StatusPageAPI {
 
     func summary() async throws -> StatusPageSummary {
         var request = URLRequest(url: url)
+        request.cachePolicy = .reloadRevalidatingCacheData
         request.timeoutInterval = 15
         let (data, _) = try await session.data(for: request)
         return try GitHubAPI.restDecoder.decode(StatusPageSummary.self, from: data)

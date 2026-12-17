@@ -3,6 +3,23 @@
   <channel>
     <title>GitHub Status Updates</title>
     <item>
+      <title>Version 1.0.3</title>
+      <sparkle:version>5</sparkle:version>
+      <sparkle:shortVersionString>1.0.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <pubDate>Thu, 17 Dec 2026 12:33:57 -0700</pubDate>
+      <description><![CDATA[
+        <ul>
+          <li><strong>Faster CI updates.</strong> While a run is in progress, its status now really does update every 15 seconds. Before, it could lag by up to a minute. The refresh button always gets the latest too.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/ten1seven/github-status-app/releases/download/v1.0.3/GitHubStatus.zip"
+        sparkle:edSignature="MdDi0owAfuTyZ0KQl1D/kPbP1hUHjkPFd5OffLR+Tvyz6ifxWDZ2f+5U35AAykhJ9j0bxfBf387H4ISCgiVPBA=="
+        length="3152244"
+        type="application/octet-stream"/>
+    </item>
+    <item>
       <title>Version 1.0.2</title>
       <sparkle:version>4</sparkle:version>
       <sparkle:shortVersionString>1.0.2</sparkle:shortVersionString>
